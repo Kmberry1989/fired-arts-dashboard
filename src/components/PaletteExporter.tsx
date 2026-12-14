@@ -1,14 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useClipboard } from '../lib/useClipboard';
 import { brandKit } from '../lib/brandKit';
 
 export default function PaletteExporter() {
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const triggerCopy = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(label);
-    setTimeout(() => setCopiedId(null), 1500);
-  };
+  const { copiedId, copyError, copy: triggerCopy } = useClipboard();
 
   const getTailwindBlock = () => {
     const list = brandKit.colors.map(c => {
@@ -51,6 +46,8 @@ export default function PaletteExporter() {
         ))}
       </div>
 
+      {copyError && <p role="alert" className="text-sm text-red-700 mb-3">{copyError}</p>}
+      {copiedId && <p role="status" className="text-sm text-green-700">Copied to clipboard.</p>}
       <div className="pt-4 border-t border-slate-100">
         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Tailwind Object Extension</h3>
         <pre className="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs font-mono overflow-x-auto whitespace-pre leading-relaxed border border-slate-800">

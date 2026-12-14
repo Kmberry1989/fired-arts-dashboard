@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useClipboard } from '../lib/useClipboard';
 import { db } from '../config/firebase';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { History, Calendar, Clipboard, Check } from 'lucide-react';
@@ -14,9 +15,11 @@ interface HistoryItem {
 export default function CopyHistoryFeed() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { copiedId, copyError, copy: copyToClipboard } = useClipboard();
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    if (!db) { setError('Cloud history is not configured for this deployment.'); setLoading(false); return; }
     const q = query(
       collection(db, 'marketing_copy'),
       orderBy('createdAt', 'desc'),
@@ -28,21 +31,16 @@ export default function CopyHistoryFeed() {
       snapshot.forEach((doc) => {
         items.push({ id: doc.id, ...doc.data() } as HistoryItem);
       });
+      setError('');
       setHistory(items);
       setLoading(false);
     }, (error) => {
-      console.error("Firestore real-time subscription failed:", error);
+      setError('Could not load saved history. Check your connection and cloud access.');
       setLoading(false);
     });
 
     return () => unsubscribe();
   }, []);
-
-  const copyToClipboard = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1500);
-  };
 
   return (
     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col h-full min-h-64">
@@ -54,7 +52,9 @@ export default function CopyHistoryFeed() {
       </div>
 
       <div className="flex-grow overflow-y-auto space-y-4 max-h-[400px] pr-2">
-        {loading ? (
+        {copyError && <p role="alert" className="text-sm text-red-700">{copyError}</p>}
+        {copiedId && <p role="status" className="text-sm text-green-700">Copied to clipboard.</p>}
+        {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : loading ? (
           <div className="flex items-center justify-center h-32 text-slate-400 text-sm">
             Synchronizing cloud feed...
           </div>
@@ -77,6 +77,7 @@ export default function CopyHistoryFeed() {
                   </span>
                 </div>
                 <button
+                  aria-label="Copy saved variant"
                   onClick={() => copyToClipboard(item.content, item.id)}
                   className="text-slate-400 hover:text-orange-600 transition p-1 rounded hover:bg-white border border-transparent hover:border-slate-100"
                 >

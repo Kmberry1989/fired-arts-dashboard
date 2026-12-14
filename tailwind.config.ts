@@ -10,13 +10,13 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          yellow: "FBC21C",
-          orange: "F26C21",
-          red: "E32328",
-          purple: "692975",
-          blue: "283891",
-          charcoal: "343538",
-          coral: "C83E26",
+          yellow: "#FBC21C",
+          orange: "#F26C21",
+          red: "#E32328",
+          purple: "#692975",
+          blue: "#283891",
+          charcoal: "#343538",
+          coral: "#C83E26",
         }
       }
     },
